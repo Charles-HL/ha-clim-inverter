@@ -25,7 +25,12 @@ OFFSET_HYSTERESIS = 0.7
 # Error from which boost mode is used, and how long units keep it.
 BOOST_ERROR = 2.5
 BOOST_DURATION = 20 * 60
-# At or below this set point, cooling uses stronger fan speeds to catch up.
+# Errors from which a fixed fan speed replaces the automatic one, and how far the
+# error must drop below them before the speed is lowered.
+MAX_FAN_ERROR = 2.5
+HIGH_FAN_ERROR = 1.5
+FAN_HYSTERESIS = 0.3
+# At or below this set point, cooling always uses fixed fan speeds to catch up.
 STRONG_COOLING_SET_POINT = 20.0
 
 
@@ -72,6 +77,7 @@ class Tuning:
     initial_correction: float = 1.0
     quiet: bool = True
     boost: bool = False
+    strong_fan: bool = True
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -98,12 +104,14 @@ class Regulator:
     offset: int | None = None
     eco: bool = True
     fan_forced: bool = False
+    _catch_up_fan: Fan = Fan.AUTO
     _boost_started: float | None = None
     _last_run: float | None = None
 
     def new_request(self) -> None:
         """Forget what depended on the previous mode or set point."""
         self.offset = None
+        self._catch_up_fan = Fan.AUTO
         self._boost_started = None
         self._last_run = None
 
@@ -204,16 +212,31 @@ class Regulator:
             and self.stage is Stage.CATCH_UP
         )
 
+    def _select_catch_up_fan(self, mode: Mode, set_point: float, error: float) -> Fan:
+        """Return the fan intent while the room is far from the set point.
+
+        Units pick their automatic speed from the air they measure themselves, which
+        is often warmer than the room, so they can slow down too early.
+        """
+        cold_target = mode is Mode.COOL and set_point <= STRONG_COOLING_SET_POINT
+        if not self.tuning.strong_fan and not cold_target:
+            return Fan.AUTO
+        previous = self._catch_up_fan
+        if error >= MAX_FAN_ERROR - (FAN_HYSTERESIS if previous is Fan.MAX else 0):
+            return Fan.MAX
+        was_strong = previous in (Fan.MAX, Fan.HIGH)
+        if error >= HIGH_FAN_ERROR - (FAN_HYSTERESIS if was_strong else 0):
+            return Fan.HIGH
+        return Fan.MEDIUM if cold_target else Fan.AUTO
+
     def _fan_and_eco(
         self, mode: Mode, set_point: float, error: float, correction: float
     ) -> tuple[Fan, bool]:
         """Return the fan intent and whether eco is wanted."""
         if self.stage is Stage.CATCH_UP:
-            if mode is Mode.COOL and set_point <= STRONG_COOLING_SET_POINT:
-                if error >= 2.5:
-                    return Fan.MAX, False
-                return (Fan.HIGH if error >= 1.5 else Fan.MEDIUM), False
-            return Fan.AUTO, False
+            self._catch_up_fan = self._select_catch_up_fan(mode, set_point, error)
+            return self._catch_up_fan, False
+        self._catch_up_fan = Fan.AUTO
 
         if not self.tuning.quiet:
             return (Fan.GENTLE if self.stage is Stage.HOLD else Fan.LOW), False

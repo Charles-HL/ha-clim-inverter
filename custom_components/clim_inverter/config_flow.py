@@ -27,6 +27,7 @@ from .const import (
     CONF_MIN_TEMP,
     CONF_QUIET,
     CONF_SENSOR,
+    CONF_STRONG_FAN,
     CONF_SWING,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -63,6 +64,7 @@ CELSIUS = UnitOfTemperature.CELSIUS
 OPTIONS_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_QUIET): selector.BooleanSelector(),
+        vol.Required(CONF_STRONG_FAN): selector.BooleanSelector(),
         vol.Required(CONF_BOOST): selector.BooleanSelector(),
         vol.Required(CONF_SWING): selector.SelectSelector(
             selector.SelectSelectorConfig(

@@ -9,6 +9,7 @@ CONF_SENSOR: Final = "temperature_sensor_entity_id"
 
 CONF_QUIET: Final = "quiet"
 CONF_BOOST: Final = "boost"
+CONF_STRONG_FAN: Final = "strong_fan"
 CONF_SWING: Final = "swing"
 CONF_MAX_OFFSET: Final = "max_offset"
 CONF_INITIAL_CORRECTION: Final = "initial_correction"
@@ -21,6 +22,7 @@ SWING_UNCHANGED: Final = "unchanged"
 DEFAULT_OPTIONS: Final = {
     CONF_QUIET: True,
     CONF_BOOST: False,
+    CONF_STRONG_FAN: True,
     CONF_SWING: SWING_UNCHANGED,
     CONF_MAX_OFFSET: 4.0,
     CONF_INITIAL_CORRECTION: 1.0,

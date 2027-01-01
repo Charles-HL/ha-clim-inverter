@@ -65,7 +65,7 @@ async def test_never_turns_on_by_itself(hass: HomeAssistant, unit, entry, freeze
 async def test_heating_request(hass, unit, entry, freezer):
     await setup(hass, entry)
     await heat(hass, freezer)
-    assert unit.take() == [("temperature", 25)]
+    assert unit.take() == [("temperature", 25), ("fan", "High")]
     state = hass.states.get(THERMOSTAT)
     assert state.state == "heat"
     assert state.attributes["hvac_action"] == "heating"
@@ -80,7 +80,7 @@ async def test_quick_presses_are_grouped(hass, unit, entry, freezer):
         await call(hass, "set_temperature", temperature=temperature, hvac_mode="heat")
         await advance(hass, freezer, 0.5)
     await advance(hass, freezer, 3)
-    assert unit.take() == [("temperature", 26)]
+    assert unit.take() == [("temperature", 26), ("fan", "High")]
 
 
 async def test_adjustments_are_spaced_and_stable(hass, unit, entry, freezer):
@@ -299,7 +299,11 @@ async def test_options_are_used(hass, unit, entry, freezer):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     await heat(hass, freezer)
-    assert unit.take() == [("temperature", 23), ("swing", "vertical")]
+    assert unit.take() == [
+        ("temperature", 23),
+        ("fan", "High"),
+        ("swing", "vertical"),
+    ]
     set_room(hass, 21)
     await advance(hass, freezer, 480)
     assert unit.fan_mode == "Low"

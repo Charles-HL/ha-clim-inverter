@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- New option, on by default: a strong fan speed when the room is at least 1.5 °C away from the set point, instead of the automatic one.
+
 ## 1.0.0
 
 First version.

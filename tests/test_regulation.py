@@ -21,11 +21,13 @@ def regulator(**tuning) -> Regulator:
 @pytest.mark.parametrize(
     ("mode", "set_point", "room", "temperature", "fan", "preset"),
     [
-        (Mode.HEAT, 21, 18.8, 25, Fan.AUTO, Preset.NONE),
+        (Mode.HEAT, 21, 18, 25, Fan.MAX, Preset.NONE),
+        (Mode.HEAT, 21, 18.8, 25, Fan.HIGH, Preset.NONE),
+        (Mode.HEAT, 21, 19.8, 24, Fan.AUTO, Preset.NONE),
         (Mode.HEAT, 21, 21, 22, Fan.QUIET, Preset.ECO),
         (Mode.HEAT, 21, 22.5, 19, Fan.QUIET, Preset.ECO),
         (Mode.HEAT, 21, None, 22, Fan.QUIET, Preset.ECO),
-        (Mode.COOL, 25, 27.5, 23, Fan.AUTO, Preset.NONE),
+        (Mode.COOL, 25, 27.5, 23, Fan.MAX, Preset.NONE),
         (Mode.COOL, 24, 22, 26, Fan.QUIET, Preset.ECO),
         (Mode.COOL, 18, 25, 16, Fan.MAX, Preset.NONE),
         (Mode.COOL, 20, 21.6, 18, Fan.HIGH, Preset.NONE),
@@ -45,6 +47,17 @@ def test_boost_is_limited_and_used_once_per_request():
     assert presets == [Preset.BOOST, Preset.BOOST, Preset.NONE, Preset.NONE]
     room.new_request()
     assert room.compute(9001, Mode.HEAT, 22, 19).preset is Preset.BOOST
+
+
+def test_strong_fan_can_be_disabled():
+    assert regulator(strong_fan=False).compute(0, Mode.HEAT, 21, 16).fan is Fan.AUTO
+
+
+def test_strong_fan_does_not_flap():
+    room = regulator()
+    rooms = (18.5, 18.6, 18.5, 18.7, 18.9, 18.7, 19.5, 19.6, 19.5, 19.9)
+    fans = [room.compute(i * 60, Mode.HEAT, 21, r).fan for i, r in enumerate(rooms)]
+    assert fans == [Fan.MAX] * 4 + [Fan.HIGH] * 5 + [Fan.AUTO]
 
 
 def test_correction_is_bounded():

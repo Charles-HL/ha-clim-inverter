@@ -20,6 +20,7 @@
         "description": "The defaults suit a bedroom. Everything can be changed later.",
         "data": {
           "quiet": "Quiet near the set point",
+          "strong_fan": "Strong fan to catch up",
           "boost": "Use boost to catch up",
           "swing": "Vertical swing",
           "max_offset": "Largest offset",
@@ -30,6 +31,7 @@
         },
         "data_description": {
           "quiet": "Uses the quiet fan speed and eco, when the unit has them. Turn it off for a living room.",
+          "strong_fan": "Uses a high fan speed when the room is at least 1.5 °C away from the set point, and the highest one from 2.5 °C. Faster, but louder.",
           "boost": "Uses the boost preset for up to 20 minutes when the room is at least 2.5 °C away from the set point.",
           "swing": "Unchanged leaves the vanes as they are.",
           "max_offset": "How far beyond the set point the unit can be asked to go when heating. Cooling is limited to 2 °C.",
@@ -66,6 +68,7 @@
         "title": "Regulation",
         "data": {
           "quiet": "Quiet near the set point",
+          "strong_fan": "Strong fan to catch up",
           "boost": "Use boost to catch up",
           "swing": "Vertical swing",
           "max_offset": "Largest offset",
@@ -76,6 +79,7 @@
         },
         "data_description": {
           "quiet": "Uses the quiet fan speed and eco, when the unit has them. Turn it off for a living room.",
+          "strong_fan": "Uses a high fan speed when the room is at least 1.5 °C away from the set point, and the highest one from 2.5 °C. Faster, but louder.",
           "boost": "Uses the boost preset for up to 20 minutes when the room is at least 2.5 °C away from the set point.",
           "swing": "Unchanged leaves the vanes as they are.",
           "max_offset": "How far beyond the set point the unit can be asked to go when heating. Cooling is limited to 2 °C.",

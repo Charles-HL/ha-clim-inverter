@@ -57,6 +57,7 @@ from .const import (
     CONF_MIN_TEMP,
     CONF_QUIET,
     CONF_SENSOR,
+    CONF_STRONG_FAN,
     CONF_SWING,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -131,6 +132,7 @@ class ClimInverterThermostat(ClimateEntity, RestoreEntity):
                 initial_correction=options[CONF_INITIAL_CORRECTION],
                 quiet=options[CONF_QUIET],
                 boost=options[CONF_BOOST],
+                strong_fan=options[CONF_STRONG_FAN],
             )
         )
         self._attr_unique_id = entry.entry_id

@@ -20,6 +20,7 @@
         "description": "Les valeurs par défaut conviennent à une chambre. Tout reste modifiable ensuite.",
         "data": {
           "quiet": "Silence près de la consigne",
+          "strong_fan": "Ventilation forte pour rattraper",
           "boost": "Mode puissant pour rattraper",
           "swing": "Oscillation verticale",
           "max_offset": "Décalage maximal",
@@ -30,6 +31,7 @@
         },
         "data_description": {
           "quiet": "Utilise la ventilation silencieuse et l’éco, si la climatisation les propose. À désactiver pour un salon.",
+          "strong_fan": "Utilise une ventilation forte quand la pièce est à au moins 1,5 °C de la consigne, et maximale à partir de 2,5 °C. Plus rapide, mais plus bruyant.",
           "boost": "Utilise le mode puissant pendant 20 minutes au plus quand la pièce est à au moins 2,5 °C de la consigne.",
           "swing": "Inchangée laisse les volets tels quels.",
           "max_offset": "Jusqu’où la température envoyée peut dépasser la consigne en chauffage. En froid, la limite est de 2 °C.",
@@ -66,6 +68,7 @@
         "title": "Régulation",
         "data": {
           "quiet": "Silence près de la consigne",
+          "strong_fan": "Ventilation forte pour rattraper",
           "boost": "Mode puissant pour rattraper",
           "swing": "Oscillation verticale",
           "max_offset": "Décalage maximal",
@@ -76,6 +79,7 @@
         },
         "data_description": {
           "quiet": "Utilise la ventilation silencieuse et l’éco, si la climatisation les propose. À désactiver pour un salon.",
+          "strong_fan": "Utilise une ventilation forte quand la pièce est à au moins 1,5 °C de la consigne, et maximale à partir de 2,5 °C. Plus rapide, mais plus bruyant.",
           "boost": "Utilise le mode puissant pendant 20 minutes au plus quand la pièce est à au moins 2,5 °C de la consigne.",
           "swing": "Inchangée laisse les volets tels quels.",
           "max_offset": "Jusqu’où la température envoyée peut dépasser la consigne en chauffage. En froid, la limite est de 2 °C.",

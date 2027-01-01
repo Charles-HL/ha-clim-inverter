@@ -1,0 +1,12 @@
+{
+  "domain": "clim_inverter",
+  "name": "Clim Inverter",
+  "after_dependencies": ["daikin_infrared"],
+  "codeowners": ["@Charles-HL"],
+  "config_flow": true,
+  "documentation": "https://github.com/Charles-HL/ha-clim-inverter",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Charles-HL/ha-clim-inverter/issues",
+  "version": "1.0.0"
+}

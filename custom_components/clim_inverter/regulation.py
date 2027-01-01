@@ -1,0 +1,231 @@
+"""Compute what to ask an inverter air conditioner from the room temperature.
+
+This module has no Home Assistant dependency. It never decides to turn a unit on:
+it is only called while the thermostat is heating or cooling. All temperatures are
+in degrees Celsius.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+# Degrees added to the setpoint for each degree of error.
+HEAT_GAIN = 2.0
+COOL_GAIN = 1.0
+# How fast the correction is learned, in degrees per hour and per degree of error.
+LEARNING_RATE = 1.5
+# Cooling is pushed less than heating: a large offset quickly feels cold.
+MAX_COOL_OFFSET = 2.0
+# Lowest offset, which makes the unit idle when the room is past the set point.
+MIN_OFFSET = -2.0
+# Change needed before the requested temperature moves, to avoid useless commands.
+OFFSET_HYSTERESIS = 0.7
+# Error from which boost mode is used, and how long units keep it.
+BOOST_ERROR = 2.5
+BOOST_DURATION = 20 * 60
+# At or below this set point, cooling uses stronger fan speeds to catch up.
+STRONG_COOLING_SET_POINT = 20.0
+
+
+class Mode(StrEnum):
+    """Regulated modes."""
+
+    HEAT = "heat"
+    COOL = "cool"
+
+
+class Stage(StrEnum):
+    """Where the room stands compared with the set point."""
+
+    CATCH_UP = "catch_up"
+    HOLD = "hold"
+    IDLE = "idle"
+
+
+class Fan(StrEnum):
+    """Fan intents, translated later to what the unit supports."""
+
+    AUTO = "auto"
+    QUIET = "quiet"
+    LOW = "low"
+    GENTLE = "gentle"
+    MEDIUM = "medium"
+    HIGH = "high"
+    MAX = "max"
+
+
+class Preset(StrEnum):
+    """Power presets."""
+
+    NONE = "none"
+    ECO = "eco"
+    BOOST = "boost"
+
+
+@dataclass(frozen=True, kw_only=True)
+class Tuning:
+    """User settings of a room."""
+
+    max_offset: float = 4.0
+    initial_correction: float = 1.0
+    quiet: bool = True
+    boost: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class Output:
+    """Settings wanted for the unit."""
+
+    temperature: float
+    fan: Fan
+    preset: Preset
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    """Return the value limited to a range."""
+    return max(low, min(high, value))
+
+
+@dataclass
+class Regulator:
+    """Regulation of one room, with what it remembers between two computations."""
+
+    tuning: Tuning
+    corrections: dict[str, float] = field(default_factory=dict)
+    stage: Stage = Stage.HOLD
+    offset: int | None = None
+    eco: bool = True
+    fan_forced: bool = False
+    _boost_started: float | None = None
+    _last_run: float | None = None
+
+    def new_request(self) -> None:
+        """Forget what depended on the previous mode or set point."""
+        self.offset = None
+        self._boost_started = None
+        self._last_run = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return what must survive a restart."""
+        return {
+            "corrections": dict(self.corrections),
+            "stage": self.stage.value,
+            "offset": self.offset,
+            "eco": self.eco,
+            "fan_forced": self.fan_forced,
+        }
+
+    def restore(self, data: dict[str, Any]) -> None:
+        """Restore the output of as_dict, ignoring anything invalid."""
+        try:
+            corrections = {
+                Mode(mode).value: clamp(float(value), *self._correction_range(mode))
+                for mode, value in data["corrections"].items()
+            }
+            stage = Stage(data["stage"])
+            offset = None if data["offset"] is None else int(data["offset"])
+            eco, fan_forced = bool(data["eco"]), bool(data["fan_forced"])
+        except AttributeError, KeyError, TypeError, ValueError:
+            return
+        self.corrections = corrections
+        self.stage = stage
+        self.offset = offset
+        self.eco = eco
+        self.fan_forced = fan_forced
+
+    def compute(
+        self, now: float, mode: Mode, set_point: float, room: float | None
+    ) -> Output:
+        """Return the settings wanted now.
+
+        `now` is a time in seconds. `room` is None when the sensor cannot be
+        trusted: the unit is then left close to the set point.
+        """
+        heating = mode is Mode.HEAT
+        sign = 1 if heating else -1
+        # Positive when the room still has to be heated or cooled.
+        error = 0.0 if room is None else (set_point - room) * sign
+
+        self._update_stage(error)
+        correction = self._learn(now, mode, error, room is not None)
+
+        max_offset = self.tuning.max_offset
+        if not heating:
+            max_offset = min(MAX_COOL_OFFSET, max_offset)
+        gain = HEAT_GAIN if heating else COOL_GAIN
+        wanted = clamp(gain * error + correction, MIN_OFFSET, max_offset)
+        if self.offset is None or abs(wanted - self.offset) > OFFSET_HYSTERESIS:
+            self.offset = round(wanted)
+
+        fan, eco = self._fan_and_eco(mode, set_point, error, correction)
+        preset = Preset.ECO if eco else Preset.NONE
+        if self._boosting(now, error):
+            preset = Preset.BOOST
+        return Output(
+            temperature=set_point + sign * self.offset, fan=fan, preset=preset
+        )
+
+    def _update_stage(self, error: float) -> None:
+        """Update the stage, with different thresholds to enter and to leave it."""
+        if error >= 1.0 or (self.stage is Stage.CATCH_UP and error > 0.6):
+            self.stage = Stage.CATCH_UP
+        elif error <= -0.6 or (self.stage is Stage.IDLE and error < -0.2):
+            self.stage = Stage.IDLE
+        else:
+            self.stage = Stage.HOLD
+
+    @staticmethod
+    def _correction_range(mode: str) -> tuple[float, float]:
+        return (-2.0, 3.0) if mode == Mode.HEAT else (-1.0, 2.0)
+
+    def _learn(self, now: float, mode: Mode, error: float, trusted: bool) -> float:
+        """Slowly learn the offset this room needs to settle on its set point."""
+        default = self.tuning.initial_correction if mode is Mode.HEAT else 0.0
+        correction = self.corrections.get(mode.value, default)
+        if self._last_run is not None and trusted and 0.15 <= abs(error) < 1.0:
+            hours = clamp(now - self._last_run, 0, 300) / 3600
+            correction += LEARNING_RATE * error * hours
+        correction = clamp(correction, *self._correction_range(mode))
+        self._last_run = now
+        self.corrections[mode.value] = correction
+        return correction
+
+    def _boosting(self, now: float, error: float) -> bool:
+        """Return whether boost is wanted: once per request, for a limited time."""
+        if not self.tuning.boost:
+            return False
+        if self._boost_started is None and error >= BOOST_ERROR:
+            self._boost_started = now
+        return (
+            self._boost_started is not None
+            and now - self._boost_started < BOOST_DURATION
+            and self.stage is Stage.CATCH_UP
+        )
+
+    def _fan_and_eco(
+        self, mode: Mode, set_point: float, error: float, correction: float
+    ) -> tuple[Fan, bool]:
+        """Return the fan intent and whether eco is wanted."""
+        if self.stage is Stage.CATCH_UP:
+            if mode is Mode.COOL and set_point <= STRONG_COOLING_SET_POINT:
+                if error >= 2.5:
+                    return Fan.MAX, False
+                return (Fan.HIGH if error >= 1.5 else Fan.MEDIUM), False
+            return Fan.AUTO, False
+
+        if not self.tuning.quiet:
+            return (Fan.GENTLE if self.stage is Stage.HOLD else Fan.LOW), False
+
+        # Eco limits the power of the unit: lift it when the room struggles to hold
+        # its set point, then give up on silence as a last resort.
+        if error > 0.5 or correction > 2:
+            self.eco = False
+        elif error < 0.2 and correction < 1.5:
+            self.eco = True
+        if correction >= 2.7 and error > 0.3:
+            self.fan_forced = True
+        elif correction < 2 or error < -0.3:
+            self.fan_forced = False
+        return (Fan.AUTO if self.fan_forced else Fan.QUIET), self.eco

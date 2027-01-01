@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a room",
+        "description": "Choose the air conditioner to drive and the sensor that measures the room.",
+        "data": {
+          "name": "Name",
+          "climate_entity_id": "Air conditioner",
+          "temperature_sensor_entity_id": "Room temperature sensor"
+        },
+        "data_description": {
+          "name": "Name of the thermostat, for example the name of the room.",
+          "climate_entity_id": "The climate entity to drive. Use only the new thermostat afterwards.",
+          "temperature_sensor_entity_id": "A sensor placed where you want the set point to be reached, away from the air flow."
+        }
+      },
+      "tuning": {
+        "title": "Regulation",
+        "description": "The defaults suit a bedroom. Everything can be changed later.",
+        "data": {
+          "quiet": "Quiet near the set point",
+          "boost": "Use boost to catch up",
+          "swing": "Vertical swing",
+          "max_offset": "Largest offset",
+          "initial_correction": "Starting correction",
+          "min_interval": "Time between adjustments",
+          "min_temp": "Lowest set point",
+          "max_temp": "Highest set point"
+        },
+        "data_description": {
+          "quiet": "Uses the quiet fan speed and eco, when the unit has them. Turn it off for a living room.",
+          "boost": "Uses the boost preset for up to 20 minutes when the room is at least 2.5 °C away from the set point.",
+          "swing": "Unchanged leaves the vanes as they are.",
+          "max_offset": "How far beyond the set point the unit can be asked to go when heating. Cooling is limited to 2 °C.",
+          "initial_correction": "Offset used for heating before the room has been learned. Increase it if the unit stops too early at first.",
+          "min_interval": "Shortest time between two automatic adjustments. Your own changes are always sent at once.",
+          "min_temp": "Lowest temperature that can be chosen.",
+          "max_temp": "Highest temperature that can be chosen."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the air conditioner or the sensor",
+        "data": {
+          "climate_entity_id": "Air conditioner",
+          "temperature_sensor_entity_id": "Room temperature sensor"
+        },
+        "data_description": {
+          "climate_entity_id": "The climate entity to drive. Use only the new thermostat afterwards.",
+          "temperature_sensor_entity_id": "A sensor placed where you want the set point to be reached, away from the air flow."
+        }
+      }
+    },
+    "error": {
+      "own_thermostat": "This is already a Clim Inverter thermostat. Choose the air conditioner itself.",
+      "invalid_range": "The highest set point must be above the lowest one."
+    },
+    "abort": {
+      "already_configured": "This air conditioner already has a thermostat.",
+      "reconfigure_successful": "The room was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Regulation",
+        "data": {
+          "quiet": "Quiet near the set point",
+          "boost": "Use boost to catch up",
+          "swing": "Vertical swing",
+          "max_offset": "Largest offset",
+          "initial_correction": "Starting correction",
+          "min_interval": "Time between adjustments",
+          "min_temp": "Lowest set point",
+          "max_temp": "Highest set point"
+        },
+        "data_description": {
+          "quiet": "Uses the quiet fan speed and eco, when the unit has them. Turn it off for a living room.",
+          "boost": "Uses the boost preset for up to 20 minutes when the room is at least 2.5 °C away from the set point.",
+          "swing": "Unchanged leaves the vanes as they are.",
+          "max_offset": "How far beyond the set point the unit can be asked to go when heating. Cooling is limited to 2 °C.",
+          "initial_correction": "Offset used for heating before the room has been learned. Increase it if the unit stops too early at first.",
+          "min_interval": "Shortest time between two automatic adjustments. Your own changes are always sent at once.",
+          "min_temp": "Lowest temperature that can be chosen.",
+          "max_temp": "Highest temperature that can be chosen."
+        }
+      }
+    },
+    "error": {
+      "invalid_range": "The highest set point must be above the lowest one."
+    }
+  },
+  "selector": {
+    "swing": {
+      "options": {
+        "unchanged": "Unchanged",
+        "on": "On",
+        "off": "Off"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "state_attributes": {
+          "stage": {
+            "name": "Stage",
+            "state": {
+              "catch_up": "Catching up",
+              "hold": "Holding",
+              "idle": "Idle"
+            }
+          },
+          "requested_temperature": {
+            "name": "Temperature sent"
+          },
+          "requested_fan_mode": {
+            "name": "Fan speed sent"
+          },
+          "requested_preset_mode": {
+            "name": "Preset sent"
+          },
+          "learned_correction": {
+            "name": "Learned correction"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "command_failed": {
+      "title": "{name}: the air conditioner does not accept commands",
+      "description": "Three attempts to send a command to `{entity_id}` have failed. Check that the device, or its infrared emitter, is powered and connected. This message disappears once a command is accepted."
+    }
+  }
+}

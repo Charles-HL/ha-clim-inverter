@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une pièce",
+        "description": "Choisissez la climatisation à piloter et le capteur qui mesure la pièce.",
+        "data": {
+          "name": "Nom",
+          "climate_entity_id": "Climatisation",
+          "temperature_sensor_entity_id": "Capteur de température de la pièce"
+        },
+        "data_description": {
+          "name": "Nom du thermostat, par exemple celui de la pièce.",
+          "climate_entity_id": "L’entité de climatisation à piloter. Ensuite, n’utilisez plus que le nouveau thermostat.",
+          "temperature_sensor_entity_id": "Un capteur placé là où la consigne doit être atteinte, hors du flux d’air."
+        }
+      },
+      "tuning": {
+        "title": "Régulation",
+        "description": "Les valeurs par défaut conviennent à une chambre. Tout reste modifiable ensuite.",
+        "data": {
+          "quiet": "Silence près de la consigne",
+          "boost": "Mode puissant pour rattraper",
+          "swing": "Oscillation verticale",
+          "max_offset": "Décalage maximal",
+          "initial_correction": "Correction de départ",
+          "min_interval": "Délai entre deux ajustements",
+          "min_temp": "Consigne minimale",
+          "max_temp": "Consigne maximale"
+        },
+        "data_description": {
+          "quiet": "Utilise la ventilation silencieuse et l’éco, si la climatisation les propose. À désactiver pour un salon.",
+          "boost": "Utilise le mode puissant pendant 20 minutes au plus quand la pièce est à au moins 2,5 °C de la consigne.",
+          "swing": "Inchangée laisse les volets tels quels.",
+          "max_offset": "Jusqu’où la température envoyée peut dépasser la consigne en chauffage. En froid, la limite est de 2 °C.",
+          "initial_correction": "Décalage utilisé en chauffage avant d’avoir appris la pièce. À augmenter si la climatisation s’arrête trop tôt au début.",
+          "min_interval": "Durée minimale entre deux ajustements automatiques. Vos propres changements partent toujours tout de suite.",
+          "min_temp": "Température la plus basse que l’on peut choisir.",
+          "max_temp": "Température la plus haute que l’on peut choisir."
+        }
+      },
+      "reconfigure": {
+        "title": "Changer la climatisation ou le capteur",
+        "data": {
+          "climate_entity_id": "Climatisation",
+          "temperature_sensor_entity_id": "Capteur de température de la pièce"
+        },
+        "data_description": {
+          "climate_entity_id": "L’entité de climatisation à piloter. Ensuite, n’utilisez plus que le nouveau thermostat.",
+          "temperature_sensor_entity_id": "Un capteur placé là où la consigne doit être atteinte, hors du flux d’air."
+        }
+      }
+    },
+    "error": {
+      "own_thermostat": "C’est déjà un thermostat Clim Inverter. Choisissez la climatisation elle-même.",
+      "invalid_range": "La consigne maximale doit dépasser la consigne minimale."
+    },
+    "abort": {
+      "already_configured": "Cette climatisation a déjà un thermostat.",
+      "reconfigure_successful": "La pièce a été mise à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Régulation",
+        "data": {
+          "quiet": "Silence près de la consigne",
+          "boost": "Mode puissant pour rattraper",
+          "swing": "Oscillation verticale",
+          "max_offset": "Décalage maximal",
+          "initial_correction": "Correction de départ",
+          "min_interval": "Délai entre deux ajustements",
+          "min_temp": "Consigne minimale",
+          "max_temp": "Consigne maximale"
+        },
+        "data_description": {
+          "quiet": "Utilise la ventilation silencieuse et l’éco, si la climatisation les propose. À désactiver pour un salon.",
+          "boost": "Utilise le mode puissant pendant 20 minutes au plus quand la pièce est à au moins 2,5 °C de la consigne.",
+          "swing": "Inchangée laisse les volets tels quels.",
+          "max_offset": "Jusqu’où la température envoyée peut dépasser la consigne en chauffage. En froid, la limite est de 2 °C.",
+          "initial_correction": "Décalage utilisé en chauffage avant d’avoir appris la pièce. À augmenter si la climatisation s’arrête trop tôt au début.",
+          "min_interval": "Durée minimale entre deux ajustements automatiques. Vos propres changements partent toujours tout de suite.",
+          "min_temp": "Température la plus basse que l’on peut choisir.",
+          "max_temp": "Température la plus haute que l’on peut choisir."
+        }
+      }
+    },
+    "error": {
+      "invalid_range": "La consigne maximale doit dépasser la consigne minimale."
+    }
+  },
+  "selector": {
+    "swing": {
+      "options": {
+        "unchanged": "Inchangée",
+        "on": "Activée",
+        "off": "Désactivée"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "state_attributes": {
+          "stage": {
+            "name": "Étape",
+            "state": {
+              "catch_up": "Rattrapage",
+              "hold": "Maintien",
+              "idle": "Repos"
+            }
+          },
+          "requested_temperature": {
+            "name": "Température envoyée"
+          },
+          "requested_fan_mode": {
+            "name": "Ventilation envoyée"
+          },
+          "requested_preset_mode": {
+            "name": "Préréglage envoyé"
+          },
+          "learned_correction": {
+            "name": "Correction apprise"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "command_failed": {
+      "title": "{name} : la climatisation n’accepte pas les commandes",
+      "description": "Trois essais d’envoi d’une commande à `{entity_id}` ont échoué. Vérifiez que l’appareil, ou son émetteur infrarouge, est alimenté et connecté. Ce message disparaît dès qu’une commande est acceptée."
+    }
+  }
+}

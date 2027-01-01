@@ -112,7 +112,8 @@
             "state": {
               "catch_up": "Rattrapage",
               "hold": "Maintien",
-              "idle": "Repos"
+              "idle": "Repos",
+              "fallback": "Capteur perdu, clim autonome"
             }
           },
           "requested_temperature": {

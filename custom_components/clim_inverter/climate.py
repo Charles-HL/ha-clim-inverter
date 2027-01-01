@@ -241,7 +241,12 @@ class ClimInverterThermostat(ClimateEntity, RestoreEntity):
 
     @property
     def native_current_temperature(self) -> float | None:
-        """Return the room temperature."""
+        """Return the room temperature, unless the sensor has been lost for long."""
+        if (
+            self._room_lost_at is not None
+            and dt_util.utcnow().timestamp() - self._room_lost_at >= SENSOR_LOST_AFTER
+        ):
+            return None
         return self._room
 
     @property
@@ -426,11 +431,21 @@ class ClimInverterThermostat(ClimateEntity, RestoreEntity):
                     return
                 settings: dict[str, Any] = {ATTR_HVAC_MODE: HVACMode.OFF.value}
             else:
+                room = self._trusted_room(now)
+                if (
+                    room is None
+                    and not self._pending
+                    and self._room_lost_at is not None
+                    and now - self._room_lost_at < SENSOR_LOST_AFTER
+                ):
+                    # Just restarted: give the sensor time to come back.
+                    self.async_write_ha_state()
+                    return
                 output = self._regulator.compute(
                     now,
                     Mode(mode.value),
                     self.native_target_temperature,
-                    self._trusted_room(now),
+                    room,
                 )
                 settings = self._sender.settings(state, mode, output)
                 if (

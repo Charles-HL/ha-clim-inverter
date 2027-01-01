@@ -45,11 +45,11 @@ DAIKIN_RANGES = {HVACMode.HEAT: (10.0, 30.0), HVACMode.COOL: (18.0, 32.0)}
 
 # Names used by integrations for each intent, best match first.
 FAN_NAMES: dict[Fan, tuple[str, ...]] = {
-    Fan.AUTO: ("auto",),
+    Fan.AUTO: ("auto", "medium", "mid", "3"),
     Fan.QUIET: ("silence", "silent", "quiet", "sleep", "night", "1", "low", "min"),
     Fan.LOW: ("1", "low", "min", "level_1", "quiet", "silence"),
     Fan.GENTLE: ("2", "medium_low", "mediumlow", "level_2", "low", "1"),
-    Fan.MEDIUM: ("3", "medium", "mid", "middle", "level_3"),
+    Fan.MEDIUM: ("3", "medium", "mid", "middle", "level_3", "auto"),
     Fan.HIGH: ("4", "medium_high", "mediumhigh", "level_4", "high"),
     Fan.MAX: ("5", "max", "level_5", "high", "4"),
 }

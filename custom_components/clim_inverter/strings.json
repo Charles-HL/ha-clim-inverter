@@ -112,7 +112,8 @@
             "state": {
               "catch_up": "Catching up",
               "hold": "Holding",
-              "idle": "Idle"
+              "idle": "Idle",
+              "fallback": "Sensor lost, unit on its own"
             }
           },
           "requested_temperature": {

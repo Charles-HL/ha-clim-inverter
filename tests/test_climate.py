@@ -199,7 +199,28 @@ async def test_lost_sensor(hass, unit, entry, freezer):
     await advance(hass, freezer, 1200)
     assert unit.native_target_temperature == 25
     await advance(hass, freezer, 1200)
-    assert unit.native_target_temperature == 22
+    assert unit.native_target_temperature == 21
+    assert unit.fan_mode.lower() == "auto"
+    thermostat = hass.states.get(THERMOSTAT)
+    assert thermostat.attributes["stage"] == "fallback"
+    assert thermostat.attributes["current_temperature"] is None
+    set_room(hass, 19)
+    await advance(hass, freezer, 600)
+    assert unit.native_target_temperature == 25
+    assert unit.fan_mode.lower() != "auto"
+
+
+async def test_sensor_late_after_a_restart(hass, unit, entry, freezer):
+    await setup(hass, entry)
+    await heat(hass, freezer)
+    unit.take()
+    set_room(hass, "unavailable")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 1200)
+    assert unit.take() == []
+    await advance(hass, freezer, 1200)
+    assert unit.native_target_temperature == 21
 
 
 async def test_frozen_sensor(hass, unit, entry, freezer):
@@ -208,7 +229,7 @@ async def test_frozen_sensor(hass, unit, entry, freezer):
     await advance(hass, freezer, 7000)
     assert unit.native_target_temperature == 25
     await advance(hass, freezer, 900)
-    assert unit.native_target_temperature == 22
+    assert unit.native_target_temperature == 21
 
 
 async def test_no_sensor_at_all(hass, unit, entry, freezer):
@@ -216,7 +237,7 @@ async def test_no_sensor_at_all(hass, unit, entry, freezer):
     await setup(hass, entry)
     await advance(hass, freezer, 1900)
     await heat(hass, freezer)
-    assert unit.native_target_temperature == 22
+    assert unit.native_target_temperature == 21
 
 
 async def test_reload_keeps_everything_and_sends_nothing(hass, unit, entry, freezer):

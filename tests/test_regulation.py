@@ -7,6 +7,7 @@ import pytest
 from custom_components.clim_inverter.regulation import (
     Fan,
     Mode,
+    Output,
     Preset,
     Regulator,
     Stage,
@@ -23,10 +24,10 @@ def regulator(**tuning) -> Regulator:
     [
         (Mode.HEAT, 21, 18, 25, Fan.MAX, Preset.NONE),
         (Mode.HEAT, 21, 18.8, 25, Fan.HIGH, Preset.NONE),
-        (Mode.HEAT, 21, 19.8, 24, Fan.AUTO, Preset.NONE),
+        (Mode.HEAT, 21, 19.8, 24, Fan.MEDIUM, Preset.NONE),
         (Mode.HEAT, 21, 21, 22, Fan.QUIET, Preset.ECO),
         (Mode.HEAT, 21, 22.5, 19, Fan.QUIET, Preset.ECO),
-        (Mode.HEAT, 21, None, 22, Fan.QUIET, Preset.ECO),
+        (Mode.HEAT, 21, None, 21, Fan.AUTO, Preset.NONE),
         (Mode.COOL, 25, 27.5, 23, Fan.MAX, Preset.NONE),
         (Mode.COOL, 24, 22, 26, Fan.QUIET, Preset.ECO),
         (Mode.COOL, 18, 25, 16, Fan.MAX, Preset.NONE),
@@ -53,9 +54,9 @@ def test_gentle_fan_waits_for_the_set_point():
     room = regulator(quiet=False, max_offset=5, initial_correction=2)
     rooms = (20.5, 21.4, 21.6, 21.8, 21.9, 21.7, 21.5, 21.7, 22)
     fans = [room.compute(i * 60, Mode.HEAT, 22, r).fan for i, r in enumerate(rooms)]
-    assert fans == [Fan.HIGH] + [Fan.AUTO] * 3 + [Fan.GENTLE] * 2 + [Fan.AUTO] * 2 + [
-        Fan.GENTLE
-    ]
+    assert fans == [Fan.HIGH] + [Fan.MEDIUM] * 3 + [Fan.GENTLE] * 2 + [
+        Fan.MEDIUM
+    ] * 2 + [Fan.GENTLE]
 
 
 def test_gentle_fan_is_dropped_after_a_restart_below_the_set_point():
@@ -70,18 +71,34 @@ def test_gentle_fan_is_dropped_after_a_restart_below_the_set_point():
         }
     )
     output = room.compute(0, Mode.HEAT, 22, 21.2)
-    assert (output.temperature, output.fan) == (26, Fan.AUTO)
+    assert (output.temperature, output.fan) == (26, Fan.MEDIUM)
+
+
+@pytest.mark.parametrize("quiet", [True, False])
+@pytest.mark.parametrize("mode", Mode)
+def test_automatic_fan_is_only_a_fallback(mode, quiet):
+    room = regulator(quiet=quiet)
+    for step in range(200):
+        measured = 15 + (step * 7 % 120) / 10
+        assert room.compute(step * 60, mode, 21, measured).fan is not Fan.AUTO
+    learned = dict(room.corrections)
+    for step in range(200, 400):
+        output = room.compute(step * 60, mode, 21, None)
+        assert output == Output(temperature=21, fan=Fan.AUTO, preset=Preset.NONE)
+    assert room.stage is Stage.FALLBACK
+    assert room.corrections == learned
+    assert room.compute(400 * 60, mode, 21, 21).fan is not Fan.AUTO
 
 
 def test_strong_fan_can_be_disabled():
-    assert regulator(strong_fan=False).compute(0, Mode.HEAT, 21, 16).fan is Fan.AUTO
+    assert regulator(strong_fan=False).compute(0, Mode.HEAT, 21, 16).fan is Fan.MEDIUM
 
 
 def test_strong_fan_does_not_flap():
     room = regulator()
     rooms = (18.5, 18.6, 18.5, 18.7, 18.9, 18.7, 19.5, 19.6, 19.5, 19.9)
     fans = [room.compute(i * 60, Mode.HEAT, 21, r).fan for i, r in enumerate(rooms)]
-    assert fans == [Fan.MAX] * 4 + [Fan.HIGH] * 5 + [Fan.AUTO]
+    assert fans == [Fan.MAX] * 4 + [Fan.HIGH] * 5 + [Fan.MEDIUM]
 
 
 def test_correction_is_bounded():
@@ -141,6 +158,7 @@ def simulate(start, target, tuning, tau, power, bias, outside=7, hours=9):
             sent, last, commands = wanted, minute * 60, commands + 1
         limit = power * (0.6 if sent.preset is Preset.ECO else 1)
         limit *= 0.75 if sent.fan in (Fan.QUIET, Fan.LOW, Fan.GENTLE) else 1
+        limit *= 0.9 if sent.fan is Fan.MEDIUM else 1
         losses = (temperature - outside) / tau
         asked = (sent.temperature - temperature - bias) * power / 2 + losses / 2
         heat += (min(max(asked, 0), limit) - heat) * 0.15

@@ -25,7 +25,7 @@ OFFSET_HYSTERESIS = 0.7
 # Error from which boost mode is used, and how long units keep it.
 BOOST_ERROR = 2.5
 BOOST_DURATION = 20 * 60
-# Errors from which a fixed fan speed replaces the automatic one, and how far the
+# Errors from which the two highest fan speeds are used, and how far the
 # error must drop below them before the speed is lowered.
 MAX_FAN_ERROR = 2.5
 HIGH_FAN_ERROR = 1.5
@@ -34,7 +34,7 @@ FAN_HYSTERESIS = 0.3
 # again when the room drifts this far: a slow fan caps what the unit can deliver.
 GENTLE_FAN_ERROR = 0.15
 GENTLE_FAN_LOST_ERROR = 0.4
-# At or below this set point, cooling always uses fixed fan speeds to catch up.
+# At or below this set point, cooling always uses strong fan speeds to catch up.
 STRONG_COOLING_SET_POINT = 20.0
 
 
@@ -51,6 +51,7 @@ class Stage(StrEnum):
     CATCH_UP = "catch_up"
     HOLD = "hold"
     IDLE = "idle"
+    FALLBACK = "fallback"
 
 
 class Fan(StrEnum):
@@ -153,15 +154,20 @@ class Regulator:
         """Return the settings wanted now.
 
         `now` is a time in seconds. `room` is None when the sensor cannot be
-        trusted: the unit is then left close to the set point.
+        trusted: the unit then gets the plain set point and an automatic fan, and
+        regulates with its own sensor.
         """
+        if room is None:
+            self.new_request()
+            self.stage = Stage.FALLBACK
+            return Output(temperature=set_point, fan=Fan.AUTO, preset=Preset.NONE)
         heating = mode is Mode.HEAT
         sign = 1 if heating else -1
         # Positive when the room still has to be heated or cooled.
-        error = 0.0 if room is None else (set_point - room) * sign
+        error = (set_point - room) * sign
 
         self._update_stage(error)
-        correction = self._learn(now, mode, error, room is not None)
+        correction = self._learn(now, mode, error)
 
         max_offset = self.tuning.max_offset
         if not heating:
@@ -192,11 +198,11 @@ class Regulator:
     def _correction_range(mode: str) -> tuple[float, float]:
         return (-2.0, 3.0) if mode == Mode.HEAT else (-1.0, 2.0)
 
-    def _learn(self, now: float, mode: Mode, error: float, trusted: bool) -> float:
+    def _learn(self, now: float, mode: Mode, error: float) -> float:
         """Slowly learn the offset this room needs to settle on its set point."""
         default = self.tuning.initial_correction if mode is Mode.HEAT else 0.0
         correction = self.corrections.get(mode.value, default)
-        if self._last_run is not None and trusted and 0.15 <= abs(error) < 1.0:
+        if self._last_run is not None and 0.15 <= abs(error) < 1.0:
             hours = clamp(now - self._last_run, 0, 300) / 3600
             correction += LEARNING_RATE * error * hours
         correction = clamp(correction, *self._correction_range(mode))
@@ -219,19 +225,19 @@ class Regulator:
     def _select_catch_up_fan(self, mode: Mode, set_point: float, error: float) -> Fan:
         """Return the fan intent while the room is far from the set point.
 
-        Units pick their automatic speed from the air they measure themselves, which
-        is often warmer than the room, so they can slow down too early.
+        The automatic speed is never used here: units pick it from the air they
+        measure themselves, often warmer than the room, and can slow down too early.
         """
         cold_target = mode is Mode.COOL and set_point <= STRONG_COOLING_SET_POINT
         if not self.tuning.strong_fan and not cold_target:
-            return Fan.AUTO
+            return Fan.MEDIUM
         previous = self._catch_up_fan
         if error >= MAX_FAN_ERROR - (FAN_HYSTERESIS if previous is Fan.MAX else 0):
             return Fan.MAX
         was_strong = previous in (Fan.MAX, Fan.HIGH)
         if error >= HIGH_FAN_ERROR - (FAN_HYSTERESIS if was_strong else 0):
             return Fan.HIGH
-        return Fan.MEDIUM if cold_target else Fan.AUTO
+        return Fan.MEDIUM
 
     def _fan_and_eco(
         self, mode: Mode, set_point: float, error: float, correction: float
@@ -251,7 +257,7 @@ class Regulator:
             elif error <= GENTLE_FAN_ERROR:
                 self.fan_forced = False
             if self.fan_forced:
-                return Fan.AUTO, False
+                return Fan.MEDIUM, False
             return (Fan.GENTLE if self.stage is Stage.HOLD else Fan.LOW), False
 
         # Eco limits the power of the unit: lift it when the room struggles to hold
@@ -264,4 +270,4 @@ class Regulator:
             self.fan_forced = True
         elif correction < 2 or error < -0.3:
             self.fan_forced = False
-        return (Fan.AUTO if self.fan_forced else Fan.QUIET), self.eco
+        return (Fan.MEDIUM if self.fan_forced else Fan.QUIET), self.eco

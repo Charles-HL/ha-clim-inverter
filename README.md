@@ -22,9 +22,9 @@ room sensor + set point  →  Clim Inverter  →  your climate entity  →  air 
 | Room | What the unit is asked for |
 |---|---|
 | Far from the set point (1 °C or more) | Temperature pushed beyond the set point. High fan speed from 1.5 °C, highest from 2.5 °C, automatic below. Boost for 20 minutes at most, if enabled and 2.5 °C or more away. |
-| Close to the set point | Temperature adjusted degree by degree, quiet fan and eco. In a living room, a gentle fan without eco. |
+| Close to the set point | Temperature adjusted degree by degree, quiet fan and eco. In a living room, a gentle fan without eco, once the set point is reached. |
 | Past the set point | Temperature on the other side of the set point, so that the unit idles without being turned off. |
-| Struggling to hold the set point | Eco is lifted first, then the quiet fan. |
+| Struggling to hold the set point | Eco is lifted first, then the quiet fan. In a living room, the fan goes back to automatic. |
 
 Your own changes are sent after 2 seconds, so that several presses make one command. Automatic adjustments are at least 7 minutes apart by default.
 

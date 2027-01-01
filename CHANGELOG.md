@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed: with the quiet option off, the gentle fan could keep a room stuck below its set point. It is now used only once the set point is reached, and dropped when the room drifts away.
+
 ## 1.1.0
 
 - New option, on by default: a strong fan speed when the room is at least 1.5 °C away from the set point, instead of the automatic one.

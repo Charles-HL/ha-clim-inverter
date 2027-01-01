@@ -30,6 +30,10 @@ BOOST_DURATION = 20 * 60
 MAX_FAN_ERROR = 2.5
 HIGH_FAN_ERROR = 1.5
 FAN_HYSTERESIS = 0.3
+# Without quiet, the gentle fan is used once the error is this small, and dropped
+# again when the room drifts this far: a slow fan caps what the unit can deliver.
+GENTLE_FAN_ERROR = 0.15
+GENTLE_FAN_LOST_ERROR = 0.4
 # At or below this set point, cooling always uses fixed fan speeds to catch up.
 STRONG_COOLING_SET_POINT = 20.0
 
@@ -235,10 +239,19 @@ class Regulator:
         """Return the fan intent and whether eco is wanted."""
         if self.stage is Stage.CATCH_UP:
             self._catch_up_fan = self._select_catch_up_fan(mode, set_point, error)
+            if not self.tuning.quiet:
+                self.fan_forced = True
             return self._catch_up_fan, False
         self._catch_up_fan = Fan.AUTO
 
         if not self.tuning.quiet:
+            struggling = correction >= 2.7 and error > 0.3
+            if error > GENTLE_FAN_LOST_ERROR or struggling:
+                self.fan_forced = True
+            elif error <= GENTLE_FAN_ERROR:
+                self.fan_forced = False
+            if self.fan_forced:
+                return Fan.AUTO, False
             return (Fan.GENTLE if self.stage is Stage.HOLD else Fan.LOW), False
 
         # Eco limits the power of the unit: lift it when the room struggles to hold

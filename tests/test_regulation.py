@@ -49,6 +49,30 @@ def test_boost_is_limited_and_used_once_per_request():
     assert room.compute(9001, Mode.HEAT, 22, 19).preset is Preset.BOOST
 
 
+def test_gentle_fan_waits_for_the_set_point():
+    room = regulator(quiet=False, max_offset=5, initial_correction=2)
+    rooms = (20.5, 21.4, 21.6, 21.8, 21.9, 21.7, 21.5, 21.7, 22)
+    fans = [room.compute(i * 60, Mode.HEAT, 22, r).fan for i, r in enumerate(rooms)]
+    assert fans == [Fan.HIGH] + [Fan.AUTO] * 3 + [Fan.GENTLE] * 2 + [Fan.AUTO] * 2 + [
+        Fan.GENTLE
+    ]
+
+
+def test_gentle_fan_is_dropped_after_a_restart_below_the_set_point():
+    room = regulator(quiet=False, max_offset=5, initial_correction=2)
+    room.restore(
+        {
+            "corrections": {"heat": 3.0},
+            "stage": "hold",
+            "offset": 4,
+            "eco": True,
+            "fan_forced": False,
+        }
+    )
+    output = room.compute(0, Mode.HEAT, 22, 21.2)
+    assert (output.temperature, output.fan) == (26, Fan.AUTO)
+
+
 def test_strong_fan_can_be_disabled():
     assert regulator(strong_fan=False).compute(0, Mode.HEAT, 21, 16).fan is Fan.AUTO
 
@@ -116,7 +140,7 @@ def simulate(start, target, tuning, tau, power, bias, outside=7, hours=9):
         if wanted != sent and minute * 60 - last >= 420:
             sent, last, commands = wanted, minute * 60, commands + 1
         limit = power * (0.6 if sent.preset is Preset.ECO else 1)
-        limit *= 0.75 if sent.fan in (Fan.QUIET, Fan.LOW) else 1
+        limit *= 0.75 if sent.fan in (Fan.QUIET, Fan.LOW, Fan.GENTLE) else 1
         losses = (temperature - outside) / tau
         asked = (sent.temperature - temperature - bias) * power / 2 + losses / 2
         heat += (min(max(asked, 0), limit) - heat) * 0.15
